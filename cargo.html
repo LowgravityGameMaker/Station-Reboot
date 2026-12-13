@@ -1,1 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>03. 화물 격납고 - STATION REBOOT</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', sans-serif; user-select: none; touch-action: none; }
+  body {
+    background: #070B14; color: #F3F4F6; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; padding: 16px;
+  }
+  .top-bar { width: 100%; max-width: 400px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .back-btn { color: #00F0FF; text-decoration: none; font-size: 14px; font-weight: 700; padding: 8px 12px; border: 1px solid rgba(0,240,255,0.3); border-radius: 8px; }
+  .zone-tag { font-size: 13px; font-weight: 700; color: #9CA3AF; letter-spacing: 1px; }
+  h2 { font-size: 20px; margin-bottom: 6px; }
+  .status-msg { font-size: 14px; color: #00F0FF; height: 22px; margin-bottom: 20px; font-weight: 600; }
 
+  .board-container {
+    position: relative; width: 312px; height: 312px;
+    background: #111827; border: 2px solid #1F2937; border-radius: 14px;
+    padding: 6px; margin-bottom: 24px;
+  }
+  .exit-gate {
+    position: absolute; right: -10px; top: 106px; width: 12px; height: 48px;
+    background: #00F0FF; border-radius: 0 6px 6px 0; box-shadow: 0 0 15px #00F0FF;
+  }
+  .exit-text {
+    position: absolute; right: -44px; top: 121px; font-size: 11px; font-weight: 800; color: #00F0FF;
+  }
+  .grid-bg {
+    display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(6, 1fr);
+    width: 100%; height: 100%; gap: 4px;
+  }
+  .bg-cell { background: #0B0F19; border-radius: 6px; }
+  
+  .block {
+    position: absolute; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800; letter-spacing: 1px; cursor: grab;
+    transition: left 0.12s ease, top 0.12s ease;
+  }
+  .block.core {
+    background: linear-gradient(135deg, #00F0FF, #0284C7);
+    color: #070B14; border: 1px solid #7DD3FC; box-shadow: 0 0 15px rgba(0, 240, 255, 0.35);
+  }
+  .block.normal {
+    background: #1E293B; color: #94A3B8; border: 1px solid #334155;
+  }
+  .btn {
+    background: #1F2937; color: #F3F4F6; border: 1px solid #374151; padding: 12px 24px;
+    font-size: 14px; font-weight: 700; border-radius: 10px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="index.html" class="back-btn">← 관제실</a>
+  <div class="zone-tag">SECTOR 03 // CARGO</div>
+</div>
+
+<h2>화물 코어 반출 퍼즐</h2>
+<div class="status-msg" id="msg">블록을 밀어 CORE를 우측 EXIT로 빼내세요</div>
+
+<div class="board-container" id="board">
+  <div class="exit-gate"></div>
+  <div class="exit-text">EXIT</div>
+  <div class="grid-bg" id="gridBg"></div>
+</div>
+
+<button class="btn" onclick="resetLevel()">화물 위치 초기화</button>
+
+<script>
+  const CELL = 46;
+  const GAP = 4;
+  const PAD = 6;
+
+  // x: 열(0~5), y: 행(0~5), w: 가로칸수, h: 세로칸수, dir: 'H'(가로) 또는 'V'(세로)
+  const initialBlocks = [
+    { id: 'core', x: 0, y: 2, w: 2, h: 1, dir: 'H', label: 'CORE' },
+    { id: 'b1',   x: 2, y: 0, w: 1, h: 3, dir: 'V', label: '' },
+    { id: 'b2',   x: 0, y: 0, w: 2, h: 1, dir: 'H', label: '' },
+    { id: 'b3',   x: 0, y: 3, w: 1, h: 2, dir: 'V', label: '' },
+    { id: 'b4',   x: 1, y: 4, w: 3, h: 1, dir: 'H', label: '' },
+    { id: 'b5',   x: 4, y: 1, w: 1, h: 3, dir: 'V', label: '' },
+    { id: 'b6',   x: 3, y: 1, w: 1, h: 2, dir: 'V', label: '' },
+    { id: 'b7',   x: 2, y: 5, w: 3, h: 1, dir: 'H', label: '' }
+  ];
+
+  let blocks = [];
+  let cleared = false;
+
+  const gridBg = document.getElementById('gridBg');
+  for (let i = 0; i < 36; i++) {
+    const d = document.createElement('div');
+    d.className = 'bg-cell';
+    gridBg.appendChild(d);
+  }
+
+  function resetLevel() {
+    cleared = false;
+    document.getElementById('msg').textContent = '블록을 밀어 CORE를 우측 EXIT로 빼내세요';
+    document.getElementById('msg').style.color = '#00F0FF';
+    document.querySelectorAll('.block').forEach(el => el.remove());
+    blocks = JSON.parse(JSON.stringify(initialBlocks));
+    renderBlocks();
+  }
+
+  function renderBlocks() {
+    const board = document.getElementById('board');
+    blocks.forEach(b => {
+      const el = document.createElement('div');
+      el.className = 'block ' + (b.id === 'core' ? 'core' : 'normal');
+      el.textContent = b.label;
+      el.style.width = (b.w * CELL + (b.w - 1) * GAP) + 'px';
+      el.style.height = (b.h * CELL + (b.h - 1) * GAP) + 'px';
+      updatePos(el, b);
+      attachSwipe(el, b);
+      board.appendChild(el);
+      b.el = el;
+    });
+  }
+
+  function updatePos(el, b) {
+    el.style.left = (PAD + b.x * (CELL + GAP)) + 'px';
+    el.style.top = (PAD + b.y * (CELL + GAP)) + 'px';
+  }
+
+  function isOccupied(x, y, ignoreId) {
+    if (x < 0 || x >= 6 || y < 0 || y >= 6) return true;
+    return blocks.some(b => {
+      if (b.id === ignoreId) return false;
+      return x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
+    });
+  }
+
+  function moveBlock(b, step) {
+    if (cleared) return;
+    if (b.dir === 'H') {
+      const nx = b.x + step;
+      const checkX = step > 0 ? b.x + b.w : nx;
+      if (!isOccupied(checkX, b.y, b.id)) {
+        b.x = nx;
+        updatePos(b.el, b);
+      }
+    } else {
+      const ny = b.y + step;
+      const checkY = step > 0 ? b.y + b.h : ny;
+      if (!isOccupied(b.x, checkY, b.id)) {
+        b.y = ny;
+        updatePos(b.el, b);
+      }
+    }
+
+    if (b.id === 'core' && b.x === 4) {
+      cleared = true;
+      localStorage.setItem('sr_cargo', 'true');
+      document.getElementById('msg').textContent = '화물 격납고 정리 완료! 코어 반출 성공';
+      document.getElementById('msg').style.color = '#10B981';
+    }
+  }
+
+  function attachSwipe(el, b) {
+    let startX = 0, startY = 0;
+    el.addEventListener('pointerdown', e => {
+      startX = e.clientX;
+      startY = e.clientY;
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointerup', e => {
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (b.dir === 'H' && Math.abs(dx) > 18) {
+        moveBlock(b, dx > 0 ? 1 : -1);
+      } else if (b.dir === 'V' && Math.abs(dy) > 18) {
+        moveBlock(b, dy > 0 ? 1 : -1);
+      }
+    });
+  }
+
+  resetLevel();
+</script>
+</body>
+</html>
