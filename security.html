@@ -1,1 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>01. 보안 통신실 - STATION REBOOT</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', sans-serif; user-select: none; }
+  body {
+    background: #070B14; color: #F3F4F6; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; padding: 16px;
+  }
+  .top-bar { width: 100%; max-width: 400px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .back-btn { color: #00F0FF; text-decoration: none; font-size: 14px; font-weight: 700; padding: 8px 12px; border: 1px solid rgba(0,240,255,0.3); border-radius: 8px; }
+  .level-badge { font-size: 14px; font-weight: 700; color: #9CA3AF; }
+  h2 { font-size: 20px; margin-bottom: 8px; }
+  .status-msg { font-size: 14px; color: #00F0FF; height: 22px; margin-bottom: 24px; font-weight: 600; }
+  
+  .pad-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;
+    width: 100%; max-width: 320px; aspect-ratio: 1; margin-bottom: 30px;
+  }
+  .pad {
+    border-radius: 20px; border: 2px solid rgba(255,255,255,0.1);
+    cursor: pointer; transition: transform 0.1s, filter 0.15s, box-shadow 0.15s;
+    opacity: 0.45;
+  }
+  .pad.active { opacity: 1; transform: scale(0.96); }
+  .pad[data-id="0"] { background: #00F0FF; }
+  .pad[data-id="0"].active { box-shadow: 0 0 30px #00F0FF; }
+  .pad[data-id="1"] { background: #10B981; }
+  .pad[data-id="1"].active { box-shadow: 0 0 30px #10B981; }
+  .pad[data-id="2"] { background: #F59E0B; }
+  .pad[data-id="2"].active { box-shadow: 0 0 30px #F59E0B; }
+  .pad[data-id="3"] { background: #EC4899; }
+  .pad[data-id="3"].active { box-shadow: 0 0 30px #EC4899; }
 
+  .action-btn {
+    background: #00F0FF; color: #070B14; border: none; padding: 14px 32px;
+    font-size: 16px; font-weight: 800; border-radius: 12px; cursor: pointer;
+    box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+  }
+  .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="index.html" class="back-btn">← 관제실</a>
+  <div class="level-badge" id="stepText">보안 단계: 0 / 5</div>
+</div>
+
+<h2>📡 보안 통신 신호 해독</h2>
+<div class="status-msg" id="msg">시작 버튼을 눌러 수신 신호를 확인하세요</div>
+
+<div class="pad-grid">
+  <div class="pad" data-id="0" onclick="handleInput(0)"></div>
+  <div class="pad" data-id="1" onclick="handleInput(1)"></div>
+  <div class="pad" data-id="2" onclick="handleInput(2)"></div>
+  <div class="pad" data-id="3" onclick="handleInput(3)"></div>
+</div>
+
+<button class="action-btn" id="startBtn" onclick="startGame()">신호 수신 시작</button>
+
+<script>
+  const freqs = [261.63, 329.63, 392.00, 523.25];
+  let audioCtx = null;
+  let sequence = [];
+  let userSeq = [];
+  let isPlaying = false;
+  let canInput = false;
+  const TARGET_LEVEL = 5;
+
+  function playTone(id) {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freqs[id];
+    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.3);
+  }
+
+  function flashPad(id) {
+    const pad = document.querySelector(`.pad[data-id="${id}"]`);
+    pad.classList.add('active');
+    playTone(id);
+    setTimeout(() => pad.classList.remove('active'), 300);
+  }
+
+  function startGame() {
+    sequence = [];
+    document.getElementById('startBtn').disabled = true;
+    nextRound();
+  }
+
+  function nextRound() {
+    userSeq = [];
+    canInput = false;
+    sequence.push(Math.floor(Math.random() * 4));
+    document.getElementById('stepText').textContent = `보안 단계: ${sequence.length} / ${TARGET_LEVEL}`;
+    document.getElementById('msg').textContent = '신호 패턴을 기억하세요...';
+    
+    let i = 0;
+    const interval = setInterval(() => {
+      flashPad(sequence[i]);
+      i++;
+      if (i >= sequence.length) {
+        clearInterval(interval);
+        setTimeout(() => {
+          canInput = true;
+          document.getElementById('msg').textContent = '패턴을 순서대로 입력하세요!';
+        }, 400);
+      }
+    }, 600);
+  }
+
+  function handleInput(id) {
+    if (!canInput) return;
+    flashPad(id);
+    userSeq.push(id);
+    const idx = userSeq.length - 1;
+
+    if (userSeq[idx] !== sequence[idx]) {
+      canInput = false;
+      document.getElementById('msg').textContent = '⚠️ 신호 불일치! 다시 시도하세요.';
+      document.getElementById('msg').style.color = '#EF4444';
+      document.getElementById('startBtn').disabled = false;
+      document.getElementById('startBtn').textContent = '재시도';
+      return;
+    }
+
+    if (userSeq.length === sequence.length) {
+      canInput = false;
+      if (sequence.length >= TARGET_LEVEL) {
+        localStorage.setItem('sr_security', 'true');
+        document.getElementById('msg').textContent = '✅ 보안 통신실 복구 완료!';
+        document.getElementById('msg').style.color = '#10B981';
+        document.getElementById('startBtn').disabled = false;
+        document.getElementById('startBtn').textContent = '다시 플레이';
+      } else {
+        document.getElementById('msg').textContent = '좋습니다! 다음 주파수 수신 중...';
+        setTimeout(nextRound, 900);
+      }
+    }
+  }
+</script>
+</body>
+</html>
