@@ -1,1 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>STATION REBOOT - 우주 정거장 관제실</title>
+<style>
+  :root {
+    --bg: #070B14;
+    --panel: #111827;
+    --border: #1F2937;
+    --cyan: #00F0FF;
+    --green: #10B981;
+    --amber: #F59E0B;
+    --text: #F3F4F6;
+    --muted: #9CA3AF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; }
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 40px;
+    background-image: radial-gradient(circle at 50% 0%, #162238 0%, #070B14 70%);
+  }
+  header {
+    width: 100%;
+    max-width: 440px;
+    text-align: center;
+    margin-bottom: 24px;
+    padding: 18px;
+    background: rgba(17, 24, 39, 0.8);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 0 20px rgba(0, 240, 255, 0.08);
+  }
+  .sub-title { font-size: 12px; color: var(--cyan); letter-spacing: 2px; font-weight: 700; margin-bottom: 6px; }
+  h1 { font-size: 24px; font-weight: 800; letter-spacing: 1px; margin-bottom: 14px; }
+  .progress-wrap { background: #0B0F19; border-radius: 99px; height: 12px; width: 100%; overflow: hidden; border: 1px solid #263142; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width 0.5s ease; }
+  .progress-text { font-size: 13px; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; }
+  
+  .grid { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
+  }
+  .card:active { transform: scale(0.98); }
+  .card.online { border-color: rgba(16, 185, 129, 0.5); box-shadow: 0 0 15px rgba(16, 185, 129, 0.1); }
+  .card-left { display: flex; align-items: center; gap: 14px; }
+  .icon-box {
+    width: 46px; height: 46px; border-radius: 12px; background: #0B0F19;
+    display: flex; align-items: center; justify-content: center; font-size: 22px;
+    border: 1px solid #263142;
+  }
+  .card.online .icon-box { border-color: var(--green); box-shadow: inset 0 0 10px rgba(16, 185, 129, 0.2); }
+  .zone-name { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .zone-desc { font-size: 12px; color: var(--muted); }
+  .status-badge {
+    font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 99px;
+    background: rgba(245, 158, 11, 0.15); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.3);
+  }
+  .card.online .status-badge {
+    background: rgba(16, 185, 129, 0.15); color: var(--green); border-color: rgba(16, 185, 129, 0.4);
+  }
+  .reset-btn {
+    margin-top: 28px; background: transparent; border: 1px solid #374151; color: var(--muted);
+    padding: 8px 16px; border-radius: 8px; font-size: 12px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
 
+<header>
+  <div class="sub-title">ORBITAL COMMAND CENTER</div>
+  <h1>STATION REBOOT</h1>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  <div class="progress-text">
+    <span>시스템 복구율</span>
+    <span id="progressCount">0 / 5 구역 정상</span>
+  </div>
+</header>
+
+<div class="grid">
+  <a href="security.html" class="card" id="card-security">
+    <div class="card-left">
+      <div class="icon-box">📡</div>
+      <div>
+        <div class="zone-name">01. 보안 통신실</div>
+        <div class="zone-desc">신호 패턴 기억 & 암호 해독</div>
+      </div>
+    </div>
+    <div class="status-badge" id="badge-security">OFFLINE</div>
+  </a>
+
+  <a href="pipe.html" class="card" id="card-pipe">
+    <div class="card-left">
+      <div class="icon-box">🔧</div>
+      <div>
+        <div class="zone-name">02. 엔진 배관실</div>
+        <div class="zone-desc">연료 파이프 라인 연결</div>
+      </div>
+    </div>
+    <div class="status-badge" id="badge-pipe">OFFLINE</div>
+  </a>
+
+  <a href="cargo.html" class="card" id="card-cargo">
+    <div class="card-left">
+      <div class="icon-box">📦</div>
+      <div>
+        <div class="zone-name">03. 화물 격납고</div>
+        <div class="zone-desc">에너지 코어 블록 탈출</div>
+      </div>
+    </div>
+    <div class="status-badge" id="badge-cargo">OFFLINE</div>
+  </a>
+
+  <a href="gravity.html" class="card" id="card-gravity">
+    <div class="card-left">
+      <div class="icon-box">🚀</div>
+      <div>
+        <div class="zone-name">04. 외벽 통로</div>
+        <div class="zone-desc">무중력 반전 구간 돌파</div>
+      </div>
+    </div>
+    <div class="status-badge" id="badge-gravity">OFFLINE</div>
+  </a>
+
+  <a href="laser.html" class="card" id="card-laser">
+    <div class="card-left">
+      <div class="icon-box">💎</div>
+      <div>
+        <div class="zone-name">05. 중앙 동력 코어</div>
+        <div class="zone-desc">반사 거울 레이저 동력 공급</div>
+      </div>
+    </div>
+    <div class="status-badge" id="badge-laser">OFFLINE</div>
+  </a>
+</div>
+
+<button class="reset-btn" onclick="resetProgress()">시스템 초기화 (기록 삭제)</button>
+
+<script>
+  const zones = ['security', 'pipe', 'cargo', 'gravity', 'laser'];
+  function updateDashboard() {
+    let cleared = 0;
+    zones.forEach(z => {
+      if (localStorage.getItem('sr_' + z) === 'true') {
+        cleared++;
+        document.getElementById('card-' + z).classList.add('online');
+        document.getElementById('badge-' + z).textContent = 'ONLINE';
+      }
+    });
+    const pct = (cleared / zones.length) * 100;
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressCount').textContent = `${cleared} / ${zones.length} 구역 정상`;
+  }
+  function resetProgress() {
+    if (confirm('모든 구역의 복구 기록을 초기화할까요?')) {
+      zones.forEach(z => localStorage.removeItem('sr_' + z));
+      location.reload();
+    }
+  }
+  updateDashboard();
+</script>
+</body>
+</html>
