@@ -10,48 +10,56 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', sans-serif; user-select: none; touch-action: none; }
   body {
-    background: #070B14; color: #F3F4F6; min-height: 100vh;
+    background: #050811; color: #F8FAFC; min-height: 100vh;
     display: flex; flex-direction: column; align-items: center; padding: 16px;
   }
-  .top-bar { width: 100%; max-width: 400px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-  .back-btn { color: #00F0FF; text-decoration: none; font-size: 14px; font-weight: 700; padding: 8px 12px; border: 1px solid rgba(0,240,255,0.3); border-radius: 8px; }
-  .zone-tag { font-size: 13px; font-weight: 700; color: #9CA3AF; letter-spacing: 1px; }
-  h2 { font-size: 20px; margin-bottom: 6px; }
-  .status-msg { font-size: 14px; color: #00F0FF; height: 22px; margin-bottom: 20px; font-weight: 600; }
+  .top-bar { width: 100%; max-width: 400px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .back-btn { color: #00F0FF; text-decoration: none; font-size: 13px; font-weight: 700; padding: 8px 12px; border: 1px solid rgba(0,240,255,0.3); border-radius: 8px; }
+  .zone-tag { font-size: 12px; font-weight: 800; color: #94A3B8; letter-spacing: 1px; }
+  h2 { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+  .status-msg { font-size: 13px; color: #00F0FF; height: 20px; margin-bottom: 16px; font-weight: 600; text-align: center; }
 
-  .board-container {
-    position: relative; width: 312px; height: 312px;
-    background: #111827; border: 2px solid #1F2937; border-radius: 14px;
-    padding: 6px; margin-bottom: 24px;
+  .board-outer {
+    position: relative; padding: 10px; background: #0D1322;
+    border: 2px solid #1E293B; border-radius: 16px; margin-bottom: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
   }
+  .board-container { position: relative; width: 296px; height: 296px; }
   .exit-gate {
-    position: absolute; right: -10px; top: 106px; width: 12px; height: 48px;
-    background: #00F0FF; border-radius: 0 6px 6px 0; box-shadow: 0 0 15px #00F0FF;
-  }
-  .exit-text {
-    position: absolute; right: -44px; top: 121px; font-size: 11px; font-weight: 800; color: #00F0FF;
+    position: absolute; right: -14px; top: 100px; width: 14px; height: 46px;
+    background: #00F0FF; border-radius: 0 6px 6px 0; box-shadow: 0 0 16px #00F0FF;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 900; color: #050811; writing-mode: vertical-rl;
   }
   .grid-bg {
     display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(6, 1fr);
     width: 100%; height: 100%; gap: 4px;
   }
-  .bg-cell { background: #0B0F19; border-radius: 6px; }
+  .bg-cell { background: #070B14; border-radius: 6px; border: 1px solid rgba(30, 41, 59, 0.5); }
   
   .block {
     position: absolute; border-radius: 8px; display: flex; align-items: center; justify-content: center;
-    font-size: 12px; font-weight: 800; letter-spacing: 1px; cursor: grab;
-    transition: left 0.12s ease, top 0.12s ease;
+    font-size: 11px; font-weight: 900; letter-spacing: 1px; cursor: grab;
+    transition: left 0.1s ease-out, top 0.1s ease-out;
   }
   .block.core {
     background: linear-gradient(135deg, #00F0FF, #0284C7);
-    color: #070B14; border: 1px solid #7DD3FC; box-shadow: 0 0 15px rgba(0, 240, 255, 0.35);
+    color: #050811; border: 1px solid #BAE6FD; box-shadow: 0 0 16px rgba(0, 240, 255, 0.4);
   }
-  .block.normal {
-    background: #1E293B; color: #94A3B8; border: 1px solid #334155;
+  .block.normal-h {
+    background: linear-gradient(180deg, #1E293B, #0F172A);
+    color: #64748B; border: 1px solid #334155;
   }
+  .block.normal-v {
+    background: linear-gradient(90deg, #1E293B, #0F172A);
+    color: #64748B; border: 1px solid #334155;
+  }
+
+  .info-row { display: flex; gap: 16px; align-items: center; }
+  .move-box { font-size: 13px; font-weight: 700; color: #94A3B8; }
   .btn {
-    background: #1F2937; color: #F3F4F6; border: 1px solid #374151; padding: 12px 24px;
-    font-size: 14px; font-weight: 700; border-radius: 10px; cursor: pointer;
+    background: #1E293B; color: #F8FAFC; border: 1px solid #334155; padding: 10px 20px;
+    font-size: 13px; font-weight: 700; border-radius: 10px; cursor: pointer;
   }
 </style>
 </head>
@@ -59,39 +67,56 @@
 
 <div class="top-bar">
   <a href="index.html" class="back-btn">← 관제실</a>
-  <div class="zone-tag">SECTOR 03 // CARGO</div>
+  <div class="zone-tag" id="lvTag">SECTOR 03 // LV.1</div>
 </div>
 
-<h2>화물 코어 반출 퍼즐</h2>
-<div class="status-msg" id="msg">블록을 밀어 CORE를 우측 EXIT로 빼내세요</div>
+<h2>화물 코어 반출 시스템</h2>
+<div class="status-msg" id="msg">컨테이너를 밀어 파란색 CORE를 우측 출구로 빼내세요</div>
 
-<div class="board-container" id="board">
-  <div class="exit-gate"></div>
-  <div class="exit-text">EXIT</div>
-  <div class="grid-bg" id="gridBg"></div>
+<div class="board-outer">
+  <div class="exit-gate">OUT</div>
+  <div class="board-container" id="board">
+    <div class="grid-bg" id="gridBg"></div>
+  </div>
 </div>
 
-<button class="btn" onclick="resetLevel()">화물 위치 초기화</button>
+<div class="info-row">
+  <div class="move-box" id="moveText">이동 횟수: 0</div>
+  <button class="btn" onclick="resetLevel()">배치 초기화</button>
+</div>
 
 <script>
+  const sysLv = parseInt(localStorage.getItem('sr_level') || '1', 10);
+  document.getElementById('lvTag').textContent = 'SECTOR 03 // LV.' + sysLv;
+
   const CELL = 46;
   const GAP = 4;
-  const PAD = 6;
 
-  // x: 열(0~5), y: 행(0~5), w: 가로칸수, h: 세로칸수, dir: 'H'(가로) 또는 'V'(세로)
-  const initialBlocks = [
-    { id: 'core', x: 0, y: 2, w: 2, h: 1, dir: 'H', label: 'CORE' },
-    { id: 'b1',   x: 2, y: 0, w: 1, h: 3, dir: 'V', label: '' },
-    { id: 'b2',   x: 0, y: 0, w: 2, h: 1, dir: 'H', label: '' },
-    { id: 'b3',   x: 0, y: 3, w: 1, h: 2, dir: 'V', label: '' },
-    { id: 'b4',   x: 1, y: 4, w: 3, h: 1, dir: 'H', label: '' },
-    { id: 'b5',   x: 4, y: 1, w: 1, h: 3, dir: 'V', label: '' },
-    { id: 'b6',   x: 3, y: 1, w: 1, h: 2, dir: 'V', label: '' },
-    { id: 'b7',   x: 2, y: 5, w: 3, h: 1, dir: 'H', label: '' }
-  ];
-
-  let blocks = [];
+  const stages = new Array(
+    new Array(
+      { id: 'core', x: 1, y: 2, w: 2, h: 1, dir: 'H', label: 'CORE' },
+      { id: 'b1',   x: 0, y: 0, w: 1, h: 3, dir: 'V', label: 'V-3' },
+      { id: 'b2',   x: 3, y: 1, w: 1, h: 3, dir: 'V', label: 'V-3' },
+      { id: 'b3',   x: 2, y: 4, w: 3, h: 1, dir: 'H', label: 'H-3' },
+      { id: 'b4',   x: 5, y: 0, w: 1, h: 3, dir: 'V', label: 'V-3' },
+      { id: 'b5',   x: 1, y: 0, w: 2, h: 1, dir: 'H', label: 'H-2' },
+      { id: 'b6',   x: 4, y: 3, w: 2, h: 1, dir: 'H', label: 'H-2' }
+    ),
+    new Array(
+      { id: 'core', x: 0, y: 2, w: 2, h: 1, dir: 'H', label: 'CORE' },
+      { id: 'b1',   x: 0, y: 0, w: 2, h: 1, dir: 'H', label: 'H-2' },
+      { id: 'b2',   x: 2, y: 0, w: 1, h: 3, dir: 'V', label: 'V-3' },
+      { id: 'b3',   x: 3, y: 1, w: 1, h: 2, dir: 'V', label: 'V-2' },
+      { id: 'b4',   x: 4, y: 0, w: 1, h: 3, dir: 'V', label: 'V-3' },
+      { id: 'b5',   x: 0, y: 3, w: 1, h: 3, dir: 'V', label: 'V-3' },
+      { id: 'b6',   x: 1, y: 3, w: 2, h: 1, dir: 'H', label: 'H-2' },
+      { id: 'b7',   x: 2, y: 4, w: 1, h: 2, dir: 'V', label: 'V-2' },
+      { id: 'b8',   x: 3, y: 5, w: 3, h: 1, dir: 'H', label: 'H-3' }
+    )
+  );
+  let blocks = new Array();
   let cleared = false;
+  let moves = 0;
 
   const gridBg = document.getElementById('gridBg');
   for (let i = 0; i < 36; i++) {
@@ -102,49 +127,57 @@
 
   function resetLevel() {
     cleared = false;
-    document.getElementById('msg').textContent = '블록을 밀어 CORE를 우측 EXIT로 빼내세요';
+    moves = 0;
+    document.getElementById('moveText').textContent = '이동 횟수: 0';
+    document.getElementById('msg').textContent = '컨테이너를 밀어 파란색 CORE를 우측 출구로 빼내세요';
     document.getElementById('msg').style.color = '#00F0FF';
-    document.querySelectorAll('.block').forEach(el => el.remove());
-    blocks = JSON.parse(JSON.stringify(initialBlocks));
+    document.querySelectorAll('.block').forEach(function(el) { el.remove(); });
+
+    const stageIdx = (sysLv - 1) % stages.length;
+    blocks = JSON.parse(JSON.stringify(stages[stageIdx]));
     renderBlocks();
   }
 
   function renderBlocks() {
     const board = document.getElementById('board');
-    blocks.forEach(b => {
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
       const el = document.createElement('div');
-      el.className = 'block ' + (b.id === 'core' ? 'core' : 'normal');
+      el.className = 'block ' + (b.id === 'core' ? 'core' : (b.dir === 'H' ? 'normal-h' : 'normal-v'));
       el.textContent = b.label;
       el.style.width = (b.w * CELL + (b.w - 1) * GAP) + 'px';
       el.style.height = (b.h * CELL + (b.h - 1) * GAP) + 'px';
       updatePos(el, b);
-      attachSwipe(el, b);
+      attachDrag(el, b);
       board.appendChild(el);
       b.el = el;
-    });
+    }
   }
 
   function updatePos(el, b) {
-    el.style.left = (PAD + b.x * (CELL + GAP)) + 'px';
-    el.style.top = (PAD + b.y * (CELL + GAP)) + 'px';
+    el.style.left = (b.x * (CELL + GAP)) + 'px';
+    el.style.top = (b.y * (CELL + GAP)) + 'px';
   }
 
   function isOccupied(x, y, ignoreId) {
     if (x < 0 || x >= 6 || y < 0 || y >= 6) return true;
-    return blocks.some(b => {
-      if (b.id === ignoreId) return false;
-      return x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
-    });
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (b.id === ignoreId) continue;
+      if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return true;
+    }
+    return false;
   }
 
-  function moveBlock(b, step) {
-    if (cleared) return;
+  function tryStep(b, step) {
+    if (cleared) return false;
     if (b.dir === 'H') {
       const nx = b.x + step;
       const checkX = step > 0 ? b.x + b.w : nx;
       if (!isOccupied(checkX, b.y, b.id)) {
         b.x = nx;
         updatePos(b.el, b);
+        return true;
       }
     } else {
       const ny = b.y + step;
@@ -152,33 +185,57 @@
       if (!isOccupied(b.x, checkY, b.id)) {
         b.y = ny;
         updatePos(b.el, b);
+        return true;
       }
     }
+    return false;
+  }
 
+  function attachDrag(el, b) {
+    let startX = 0, startY = 0, movedInDrag = false;
+    el.addEventListener('pointerdown', function(e) {
+      startX = e.clientX;
+      startY = e.clientY;
+      movedInDrag = false;
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', function(e) {
+      if (!el.hasPointerCapture(e.pointerId)) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      const threshold = 32;
+
+      if (b.dir === 'H' && Math.abs(dx) >= threshold) {
+        const step = dx > 0 ? 1 : -1;
+        if (tryStep(b, step)) {
+          startX += step * threshold;
+          movedInDrag = true;
+          checkWin(b);
+        }
+      } else if (b.dir === 'V' && Math.abs(dy) >= threshold) {
+        const step = dy > 0 ? 1 : -1;
+        if (tryStep(b, step)) {
+          startY += step * threshold;
+          movedInDrag = true;
+          checkWin(b);
+        }
+      }
+    });
+    el.addEventListener('pointerup', function() {
+      if (movedInDrag) {
+        moves++;
+        document.getElementById('moveText').textContent = '이동 횟수: ' + moves;
+      }
+    });
+  }
+
+  function checkWin(b) {
     if (b.id === 'core' && b.x === 4) {
       cleared = true;
       localStorage.setItem('sr_cargo', 'true');
       document.getElementById('msg').textContent = '화물 격납고 정리 완료! 코어 반출 성공';
       document.getElementById('msg').style.color = '#10B981';
     }
-  }
-
-  function attachSwipe(el, b) {
-    let startX = 0, startY = 0;
-    el.addEventListener('pointerdown', e => {
-      startX = e.clientX;
-      startY = e.clientY;
-      el.setPointerCapture(e.pointerId);
-    });
-    el.addEventListener('pointerup', e => {
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-      if (b.dir === 'H' && Math.abs(dx) > 18) {
-        moveBlock(b, dx > 0 ? 1 : -1);
-      } else if (b.dir === 'V' && Math.abs(dy) > 18) {
-        moveBlock(b, dy > 0 ? 1 : -1);
-      }
-    });
   }
 
   resetLevel();
