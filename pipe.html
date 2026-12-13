@@ -1,1 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>02. 엔진 배관실 - STATION REBOOT</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', sans-serif; user-select: none; }
+  body {
+    background: #070B14; color: #F3F4F6; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; padding: 16px;
+  }
+  .top-bar { width: 100%; max-width: 400px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .back-btn { color: #00F0FF; text-decoration: none; font-size: 14px; font-weight: 700; padding: 8px 12px; border: 1px solid rgba(0,240,255,0.3); border-radius: 8px; }
+  .zone-tag { font-size: 13px; font-weight: 700; color: #9CA3AF; letter-spacing: 1px; }
+  h2 { font-size: 20px; margin-bottom: 6px; }
+  .status-msg { font-size: 14px; color: #00F0FF; height: 22px; margin-bottom: 18px; font-weight: 600; }
 
+  .board-wrap { width: 100%; max-width: 340px; position: relative; margin-bottom: 24px; }
+  .io-label { font-size: 11px; font-weight: 800; color: #00F0FF; letter-spacing: 1px; margin: 4px 0; }
+  .io-bottom { text-align: right; color: #10B981; }
+  
+  .grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+    background: #111827; padding: 8px; border-radius: 14px; border: 1px solid #1F2937;
+    aspect-ratio: 1;
+  }
+  .cell {
+    background: #0B0F19; border-radius: 8px; border: 1px solid #1E293B;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; position: relative;
+  }
+  .cell svg { width: 100%; height: 100%; transition: transform 0.18s ease; }
+  .pipe-line { stroke: #374151; stroke-width: 14; stroke-linecap: round; fill: none; transition: stroke 0.2s; }
+  .cell.powered .pipe-line { stroke: #00F0FF; filter: drop-shadow(0 0 6px #00F0FF); }
+  .cell.start-node { border-color: #00F0FF; }
+  .cell.end-node { border-color: #10B981; }
+
+  .btn-row { display: flex; gap: 10px; }
+  .btn {
+    background: #1F2937; color: #F3F4F6; border: 1px solid #374151; padding: 12px 22px;
+    font-size: 14px; font-weight: 700; border-radius: 10px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="index.html" class="back-btn">← 관제실</a>
+  <div class="zone-tag">SECTOR 02 // ENGINE</div>
+</div>
+
+<h2>엔진 연료 배관 연결</h2>
+<div class="status-msg" id="msg">타일을 터치해 IN에서 OUT까지 배관을 연결하세요</div>
+
+<div class="board-wrap">
+  <div class="io-label">[IN] 연료 주입구</div>
+  <div class="grid" id="grid"></div>
+  <div class="io-label io-bottom">메인 엔진 [OUT]</div>
+</div>
+
+<div class="btn-row">
+  <button class="btn" onclick="initPuzzle()">배관 재배치</button>
+</div>
+
+<script>
+  // 각 칸의 기본 연결 방향 [상, 우, 하, 좌] (1: 연결됨, 0: 막힘)
+  // 정답 경로가 보장된 5x5 퍼즐 맵 데이터
+  const puzzleData = [
+    [ {t:'L', r:1}, {t:'I', r:0}, {t:'L', r:2}, {t:'L', r:1}, {t:'L', r:2} ],
+    [ {t:'I', r:1}, {t:'L', r:0}, {t:'L', r:3}, {t:'I', r:0}, {t:'I', r:1} ],
+    [ {t:'L', r:0}, {t:'I', r:1}, {t:'T', r:2}, {t:'L', r:3}, {t:'L', r:0} ],
+    [ {t:'L', r:1}, {t:'L', r:2}, {t:'I', r:0}, {t:'L', r:1}, {t:'L', r:2} ],
+    [ {t:'L', r:0}, {t:'I', r:1}, {t:'L', r:3}, {t:'I', r:1}, {t:'L', r:3} ]
+  ];
+
+  const baseShapes = {
+    'I':,
+    'L':,
+    'T': [1, 1, 1, 0]
+  };
+
+  let board = [];
+  let isCleared = false;
+
+  function getConnections(type, rot) {
+    const base = baseShapes[type];
+    const res =;
+    for (let i = 0; i < 4; i++) {
+      res[(i + rot) % 4] = base[i];
+    }
+    return res;
+  }
+
+  function createSvg(type) {
+    if (type === 'I') return `<svg viewBox="0 0 100 100"><line class="pipe-line" x1="50" y1="0" x2="50" y2="100"/></svg>`;
+    if (type === 'L') return `<svg viewBox="0 0 100 100"><path class="pipe-line" d="M 50 0 L 50 50 L 100 50"/></svg>`;
+    if (type === 'T') return `<svg viewBox="0 0 100 100"><path class="pipe-line" d="M 50 0 L 50 100 M 50 50 L 100 50"/></svg>`;
+  }
+
+  function initPuzzle() {
+    isCleared = false;
+    document.getElementById('msg').textContent = '타일을 터치해 IN에서 OUT까지 배관을 연결하세요';
+    document.getElementById('msg').style.color = '#00F0FF';
+    const gridEl = document.getElementById('grid');
+    gridEl.innerHTML = '';
+    board = [];
+
+    for (let r = 0; r < 5; r++) {
+      const row = [];
+      for (let c = 0; c < 5; c++) {
+        const type = puzzleData[r][c].t;
+        const randomRot = Math.floor(Math.random() * 4);
+        const cellEl = document.createElement('div');
+        cellEl.className = 'cell';
+        if (r === 0 && c === 0) cellEl.classList.add('start-node');
+        if (r === 4 && c === 4) cellEl.classList.add('end-node');
+        cellEl.innerHTML = createSvg(type);
+        cellEl.querySelector('svg').style.transform = `rotate(${randomRot * 90}deg)`;
+        
+        const cellObj = { r, c, type, rot: randomRot, el: cellEl };
+        cellEl.onclick = () => rotateCell(cellObj);
+        gridEl.appendChild(cellEl);
+        row.push(cellObj);
+      }
+      board.push(row);
+    }
+    checkFlow();
+  }
+
+  function rotateCell(cell) {
+    if (isCleared) return;
+    cell.rot = (cell.rot + 1) % 4;
+    cell.el.querySelector('svg').style.transform = `rotate(${cell.rot * 90}deg)`;
+    checkFlow();
+  }
+
+  function checkFlow() {
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        board[r][c].el.classList.remove('powered');
+      }
+    }
+
+    const startConn = getConnections(board[0][0].type, board[0][0].rot);
+    if (!startConn[0]) return; // 위쪽(IN)이 열려 있어야 연료 유입
+
+    const visited = Array.from({ length: 5 }, () => Array(5).fill(false));
+    const queue = [[0, 0]];
+    visited[0][0] = true;
+    board[0][0].el.classList.add('powered');
+
+    const dr = [-1, 0, 1, 0];
+    const dc = [0, 1, 0, -1];
+    const opp =;
+
+    while (queue.length > 0) {
+      const [r, c] = queue.shift();
+      const conn = getConnections(board[r][c].type, board[r][c].rot);
+
+      for (let d = 0; d < 4; d++) {
+        if (!conn[d]) continue;
+        const nr = r + dr[d];
+        const nc = c + dc[d];
+        if (nr >= 0 && nr < 5 && nc >= 0 && nc < 5 && !visited[nr][nc]) {
+          const nConn = getConnections(board[nr][nc].type, board[nr][nc].rot);
+          if (nConn[opp[d]]) {
+            visited[nr][nc] = true;
+            board[nr][nc].el.classList.add('powered');
+            queue.push([nr, nc]);
+          }
+        }
+      }
+    }
+
+    if (visited[4][4]) {
+      const endConn = getConnections(board[4][4].type, board[4][4].rot);
+      if (endConn[2]) { // 아래쪽(OUT)으로 연료 배출 완료
+        isCleared = true;
+        localStorage.setItem('sr_pipe', 'true');
+        document.getElementById('msg').textContent = '엔진 배관 복구 완료! 연료 공급 정상화';
+        document.getElementById('msg').style.color = '#10B981';
+      }
+    }
+  }
+
+  initPuzzle();
+</script>
+</body>
+</html>
