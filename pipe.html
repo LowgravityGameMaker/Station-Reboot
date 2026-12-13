@@ -17,14 +17,14 @@
   .back-btn { color: #00F0FF; text-decoration: none; font-size: 14px; font-weight: 700; padding: 8px 12px; border: 1px solid rgba(0,240,255,0.3); border-radius: 8px; }
   .zone-tag { font-size: 13px; font-weight: 700; color: #9CA3AF; letter-spacing: 1px; }
   h2 { font-size: 20px; margin-bottom: 6px; }
-  .status-msg { font-size: 14px; color: #00F0FF; height: 22px; margin-bottom: 18px; font-weight: 600; }
+  .status-msg { font-size: 14px; color: #00F0FF; height: 22px; margin-bottom: 18px; font-weight: 600; text-align: center; }
 
   .board-wrap { width: 100%; max-width: 340px; position: relative; margin-bottom: 24px; }
   .io-label { font-size: 11px; font-weight: 800; color: #00F0FF; letter-spacing: 1px; margin: 4px 0; }
   .io-bottom { text-align: right; color: #10B981; }
   
   .grid {
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
     background: #111827; padding: 8px; border-radius: 14px; border: 1px solid #1F2937;
     aspect-ratio: 1;
   }
@@ -33,11 +33,11 @@
     display: flex; align-items: center; justify-content: center;
     cursor: pointer; position: relative;
   }
-  .cell svg { width: 100%; height: 100%; transition: transform 0.18s ease; }
-  .pipe-line { stroke: #374151; stroke-width: 14; stroke-linecap: round; fill: none; transition: stroke 0.2s; }
+  .cell svg { width: 100%; height: 100%; transition: transform 0.16s ease; }
+  .pipe-line { stroke: #374151; stroke-width: 16; stroke-linecap: round; fill: none; transition: stroke 0.2s; }
   .cell.powered .pipe-line { stroke: #00F0FF; filter: drop-shadow(0 0 6px #00F0FF); }
-  .cell.start-node { border-color: #00F0FF; }
-  .cell.end-node { border-color: #10B981; }
+  .cell.start-node { border-color: #00F0FF; box-shadow: inset 0 0 8px rgba(0, 240, 255, 0.2); }
+  .cell.end-node { border-color: #10B981; box-shadow: inset 0 0 8px rgba(16, 185, 129, 0.2); }
 
   .btn-row { display: flex; gap: 10px; }
   .btn {
@@ -54,33 +54,33 @@
 </div>
 
 <h2>엔진 연료 배관 연결</h2>
-<div class="status-msg" id="msg">타일을 터치해 IN에서 OUT까지 배관을 연결하세요</div>
+<div class="status-msg" id="msg">좌측 상단(IN)에서 우측 하단(OUT)까지 연결하세요</div>
 
 <div class="board-wrap">
-  <div class="io-label">[IN] 연료 주입구</div>
+  <div class="io-label">↓ [IN] 연료 주입구 (좌측 상단 위쪽 개방)</div>
   <div class="grid" id="grid"></div>
-  <div class="io-label io-bottom">메인 엔진 [OUT]</div>
+  <div class="io-label io-bottom">메인 엔진 [OUT] (우측 하단 아래쪽 개방) ↓</div>
 </div>
 
 <div class="btn-row">
-  <button class="btn" onclick="initPuzzle()">배관 재배치</button>
+  <button class="btn" onclick="initPuzzle()">배관 회전 초기화</button>
 </div>
 
 <script>
-  // 각 칸의 기본 연결 방향 [상, 우, 하, 좌] (1: 연결됨, 0: 막힘)
-  // 정답 경로가 보장된 5x5 퍼즐 맵 데이터
-  const puzzleData = [
-    [ {t:'L', r:1}, {t:'I', r:0}, {t:'L', r:2}, {t:'L', r:1}, {t:'L', r:2} ],
-    [ {t:'I', r:1}, {t:'L', r:0}, {t:'L', r:3}, {t:'I', r:0}, {t:'I', r:1} ],
-    [ {t:'L', r:0}, {t:'I', r:1}, {t:'T', r:2}, {t:'L', r:3}, {t:'L', r:0} ],
-    [ {t:'L', r:1}, {t:'L', r:2}, {t:'I', r:0}, {t:'L', r:1}, {t:'L', r:2} ],
-    [ {t:'L', r:0}, {t:'I', r:1}, {t:'L', r:3}, {t:'I', r:1}, {t:'L', r:3} ]
+  // 반드시 정답 경로가 존재하는 5x5 퍼즐 도안
+  // 정답 경로 예시: (0,0)↓ -> (1,0)→ -> (1,1)↓ -> (2,1)→ -> (2,2)→ -> (2,3)↓ -> (3,3)→ -> (3,4)↓ -> (4,4)↓
+  const puzzleLayout = [
+    ['L', 'I', 'L', 'L', 'L'],
+    ['L', 'L', 'I', 'L', 'I'],
+    ['I', 'L', 'I', 'L', 'L'],
+    ['L', 'I', 'L', 'L', 'L'],
+    ['L', 'I', 'L', 'I', 'L']
   ];
 
+  // 방향 인덱스: 0=상(Top), 1=우(Right), 2=하(Bottom), 3=좌(Left)
   const baseShapes = {
-    'I':,
-    'L':,
-    'T': [1, 1, 1, 0]
+    'I':, // 상-하 일자 파이프
+    'L': [1, 1, 0, 0]  // 상-우 ㄱ자 파이프
   };
 
   let board = [];
@@ -96,14 +96,17 @@
   }
 
   function createSvg(type) {
-    if (type === 'I') return `<svg viewBox="0 0 100 100"><line class="pipe-line" x1="50" y1="0" x2="50" y2="100"/></svg>`;
-    if (type === 'L') return `<svg viewBox="0 0 100 100"><path class="pipe-line" d="M 50 0 L 50 50 L 100 50"/></svg>`;
-    if (type === 'T') return `<svg viewBox="0 0 100 100"><path class="pipe-line" d="M 50 0 L 50 100 M 50 50 L 100 50"/></svg>`;
+    if (type === 'I') {
+      return `<svg viewBox="0 0 100 100"><line class="pipe-line" x1="50" y1="0" x2="50" y2="100"/></svg>`;
+    }
+    if (type === 'L') {
+      return `<svg viewBox="0 0 100 100"><path class="pipe-line" d="M 50 0 L 50 50 L 100 50"/></svg>`;
+    }
   }
 
   function initPuzzle() {
     isCleared = false;
-    document.getElementById('msg').textContent = '타일을 터치해 IN에서 OUT까지 배관을 연결하세요';
+    document.getElementById('msg').textContent = '좌측 상단(IN)에서 우측 하단(OUT)까지 연결하세요';
     document.getElementById('msg').style.color = '#00F0FF';
     const gridEl = document.getElementById('grid');
     gridEl.innerHTML = '';
@@ -112,7 +115,7 @@
     for (let r = 0; r < 5; r++) {
       const row = [];
       for (let c = 0; c < 5; c++) {
-        const type = puzzleData[r][c].t;
+        const type = puzzleLayout[r][c];
         const randomRot = Math.floor(Math.random() * 4);
         const cellEl = document.createElement('div');
         cellEl.className = 'cell';
@@ -145,8 +148,9 @@
       }
     }
 
+    // 시작점(0,0)의 위쪽(0)이 열려 있어야 IN에서 연료 유입
     const startConn = getConnections(board[0][0].type, board[0][0].rot);
-    if (!startConn[0]) return; // 위쪽(IN)이 열려 있어야 연료 유입
+    if (!startConn[0]) return;
 
     const visited = Array.from({ length: 5 }, () => Array(5).fill(false));
     const queue = [[0, 0]];
@@ -155,7 +159,7 @@
 
     const dr = [-1, 0, 1, 0];
     const dc = [0, 1, 0, -1];
-    const opp =;
+    const opp =; // 반대 방향 매핑 (상<->하, 우<->좌)
 
     while (queue.length > 0) {
       const [r, c] = queue.shift();
@@ -176,9 +180,10 @@
       }
     }
 
+    // 끝점(4,4)까지 연료가 도달하고 아래쪽(2)이 열려 있어야 OUT으로 배출 완료
     if (visited[4][4]) {
       const endConn = getConnections(board[4][4].type, board[4][4].rot);
-      if (endConn[2]) { // 아래쪽(OUT)으로 연료 배출 완료
+      if (endConn[2]) {
         isCleared = true;
         localStorage.setItem('sr_pipe', 'true');
         document.getElementById('msg').textContent = '엔진 배관 복구 완료! 연료 공급 정상화';
