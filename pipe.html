@@ -10,39 +10,45 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', sans-serif; user-select: none; }
   body {
-    background: #070B14; color: #F3F4F6; min-height: 100vh;
+    background: #050811; color: #F8FAFC; min-height: 100vh;
     display: flex; flex-direction: column; align-items: center; padding: 16px;
   }
-  .top-bar { width: 100%; max-width: 400px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-  .back-btn { color: #00F0FF; text-decoration: none; font-size: 14px; font-weight: 700; padding: 8px 12px; border: 1px solid rgba(0,240,255,0.3); border-radius: 8px; }
-  .zone-tag { font-size: 13px; font-weight: 700; color: #9CA3AF; letter-spacing: 1px; }
-  h2 { font-size: 20px; margin-bottom: 6px; }
-  .status-msg { font-size: 14px; color: #00F0FF; height: 22px; margin-bottom: 18px; font-weight: 600; text-align: center; }
+  .top-bar { width: 100%; max-width: 400px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .back-btn { color: #00F0FF; text-decoration: none; font-size: 13px; font-weight: 700; padding: 8px 12px; border: 1px solid rgba(0,240,255,0.3); border-radius: 8px; }
+  .zone-tag { font-size: 12px; font-weight: 800; color: #94A3B8; letter-spacing: 1px; }
+  h2 { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+  .status-msg { font-size: 13px; color: #00F0FF; height: 20px; margin-bottom: 16px; font-weight: 600; text-align: center; }
 
-  .board-wrap { width: 100%; max-width: 340px; position: relative; margin-bottom: 24px; }
-  .io-label { font-size: 11px; font-weight: 800; color: #00F0FF; letter-spacing: 1px; margin: 4px 0; }
-  .io-bottom { text-align: right; color: #10B981; }
-  
+  .board-wrap {
+    width: 100%; max-width: 350px; background: #0D1322; padding: 10px;
+    border-radius: 16px; border: 1px solid #1E293B; margin-bottom: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
   .grid {
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
-    background: #111827; padding: 8px; border-radius: 14px; border: 1px solid #1F2937;
-    aspect-ratio: 1;
+    display: grid; gap: 5px; width: 100%; aspect-ratio: 1;
   }
   .cell {
-    background: #0B0F19; border-radius: 8px; border: 1px solid #1E293B;
+    background: #070B14; border-radius: 8px; border: 1px solid #1E293B;
     display: flex; align-items: center; justify-content: center;
-    cursor: pointer; position: relative;
+    cursor: pointer; position: relative; overflow: hidden;
   }
-  .cell svg { width: 100%; height: 100%; transition: transform 0.16s ease; }
-  .pipe-line { stroke: #374151; stroke-width: 16; stroke-linecap: round; fill: none; transition: stroke 0.2s; }
-  .cell.powered .pipe-line { stroke: #00F0FF; filter: drop-shadow(0 0 6px #00F0FF); }
-  .cell.start-node { border-color: #00F0FF; box-shadow: inset 0 0 8px rgba(0, 240, 255, 0.2); }
-  .cell.end-node { border-color: #10B981; box-shadow: inset 0 0 8px rgba(16, 185, 129, 0.2); }
+  .cell svg { width: 100%; height: 100%; transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .pipe-bg { stroke: #1E293B; stroke-width: 18; stroke-linecap: round; fill: none; }
+  .pipe-core { stroke: #475569; stroke-width: 10; stroke-linecap: round; fill: none; transition: stroke 0.2s; }
+  .cell.powered .pipe-core { stroke: #00F0FF; filter: drop-shadow(0 0 6px #00F0FF); }
+  
+  .node-badge {
+    position: absolute; width: 22px; height: 22px; border-radius: 50%;
+    font-size: 9px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+    z-index: 2; pointer-events: none;
+  }
+  .node-source { background: #00F0FF; color: #050811; box-shadow: 0 0 12px #00F0FF; }
+  .node-target { background: #1E293B; color: #94A3B8; border: 2px solid #F59E0B; }
+  .cell.powered .node-target { background: #10B981; color: #050811; border-color: #10B981; box-shadow: 0 0 12px #10B981; }
 
-  .btn-row { display: flex; gap: 10px; }
   .btn {
-    background: #1F2937; color: #F3F4F6; border: 1px solid #374151; padding: 12px 22px;
-    font-size: 14px; font-weight: 700; border-radius: 10px; cursor: pointer;
+    background: #1E293B; color: #F8FAFC; border: 1px solid #334155; padding: 12px 24px;
+    font-size: 13px; font-weight: 700; border-radius: 10px; cursor: pointer;
   }
 </style>
 </head>
@@ -50,46 +56,88 @@
 
 <div class="top-bar">
   <a href="index.html" class="back-btn">← 관제실</a>
-  <div class="zone-tag">SECTOR 02 // ENGINE</div>
+  <div class="zone-tag" id="lvTag">SECTOR 02 // LV.1</div>
 </div>
 
-<h2>엔진 연료 배관 연결</h2>
-<div class="status-msg" id="msg">좌측 상단(IN)에서 우측 하단(OUT)까지 연결하세요</div>
+<h2>고압 연료 배관망 연결</h2>
+<div class="status-msg" id="msg">중앙 발전기(GEN)에서 모든 노란색 코어에 동력을 공급하세요</div>
 
 <div class="board-wrap">
-  <div class="io-label">↓ [IN] 연료 주입구 (좌측 상단 위쪽 개방)</div>
   <div class="grid" id="grid"></div>
-  <div class="io-label io-bottom">메인 엔진 [OUT] (우측 하단 아래쪽 개방) ↓</div>
 </div>
 
-<div class="btn-row">
-  <button class="btn" onclick="initPuzzle()">배관 회전 초기화</button>
-</div>
-
+<button class="btn" onclick="generatePuzzle()">새 배관망 생성</button>
 <script>
-  const puzzleLayout = new Array(
-    new Array('L', 'I', 'L', 'L', 'L'),
-    new Array('L', 'L', 'I', 'L', 'I'),
-    new Array('I', 'L', 'I', 'L', 'L'),
-    new Array('L', 'I', 'L', 'L', 'L'),
-    new Array('L', 'I', 'L', 'I', 'L')
-  );
+  const sysLv = parseInt(localStorage.getItem('sr_level') || '1', 10);
+  document.getElementById('lvTag').textContent = 'SECTOR 02 // LV.' + sysLv;
 
-  // 방향 인덱스: 0=상(Top), 1=우(Right), 2=하(Bottom), 3=좌(Left)
-  const baseShapes = {
-    'I': new Array(1, 0, 1, 0),
-    'L': new Array(1, 1, 0, 0)
-  };
-
-  const oppositeDir = new Array(2, 3, 0, 1);
+  const SIZE = sysLv === 1 ? 4 : (sysLv === 2 ? 5 : 6);
   const dRow = new Array(-1, 0, 1, 0);
   const dCol = new Array(0, 1, 0, -1);
+  const oppDir = new Array(2, 3, 0, 1);
 
   let board = new Array();
   let isCleared = false;
+  let audioCtx = null;
 
-  function getConnections(type, rot) {
-    const base = baseShapes[type];
+  function playClick(freq) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.08);
+    } catch(e) {}
+  }
+
+  function maskToShape(mask) {
+    const bits = new Array(
+      (mask & 1) ? 1 : 0,
+      (mask & 2) ? 1 : 0,
+      (mask & 4) ? 1 : 0,
+      (mask & 8) ? 1 : 0
+    );
+    const count = bits[0] + bits[1] + bits[2] + bits[3];
+
+    if (count === 1) {
+      let rot = 0;
+      if (bits[1]) rot = 1;
+      else if (bits[2]) rot = 2;
+      else if (bits[3]) rot = 3;
+      return { shape: 'END', rot: rot };
+    }
+    if (count === 2) {
+      if ((bits[0] && bits[2]) || (bits[1] && bits[3])) {
+        return { shape: 'I', rot: bits[0] ? 0 : 1 };
+      }
+      if (bits[0] && bits[1]) return { shape: 'L', rot: 0 };
+      if (bits[1] && bits[2]) return { shape: 'L', rot: 1 };
+      if (bits[2] && bits[3]) return { shape: 'L', rot: 2 };
+      return { shape: 'L', rot: 3 };
+    }
+    if (count === 3) {
+      if (!bits[3]) return { shape: 'T', rot: 0 };
+      if (!bits[0]) return { shape: 'T', rot: 1 };
+      if (!bits[1]) return { shape: 'T', rot: 2 };
+      return { shape: 'T', rot: 3 };
+    }
+    return { shape: 'X', rot: 0 };
+  }
+
+  function shapeToBits(shape, rot) {
+    let base = new Array(0, 0, 0, 0);
+    if (shape === 'END') base = new Array(1, 0, 0, 0);
+    else if (shape === 'I') base = new Array(1, 0, 1, 0);
+    else if (shape === 'L') base = new Array(1, 1, 0, 0);
+    else if (shape === 'T') base = new Array(1, 1, 1, 0);
+    else if (shape === 'X') base = new Array(1, 1, 1, 1);
+
     const res = new Array(0, 0, 0, 0);
     for (let i = 0; i < 4; i++) {
       res[(i + rot) % 4] = base[i];
@@ -97,103 +145,173 @@
     return res;
   }
 
-  function createSvg(type) {
-    if (type === 'I') {
-      return '<svg viewBox="0 0 100 100"><line class="pipe-line" x1="50" y1="0" x2="50" y2="100"/></svg>';
+  function createSvg(shape) {
+    if (shape === 'END') {
+      return '<svg viewBox="0 0 100 100"><line class="pipe-bg" x1="50" y1="0" x2="50" y2="50"/><line class="pipe-core" x1="50" y1="0" x2="50" y2="50"/></svg>';
     }
-    return '<svg viewBox="0 0 100 100"><path class="pipe-line" d="M 50 0 L 50 50 L 100 50"/></svg>';
+    if (shape === 'I') {
+      return '<svg viewBox="0 0 100 100"><line class="pipe-bg" x1="50" y1="0" x2="50" y2="100"/><line class="pipe-core" x1="50" y1="0" x2="50" y2="100"/></svg>';
+    }
+    if (shape === 'L') {
+      return '<svg viewBox="0 0 100 100"><path class="pipe-bg" d="M 50 0 L 50 50 L 100 50"/><path class="pipe-core" d="M 50 0 L 50 50 L 100 50"/></svg>';
+    }
+    if (shape === 'T') {
+      return '<svg viewBox="0 0 100 100"><path class="pipe-bg" d="M 50 0 L 50 100 M 50 50 L 100 50"/><path class="pipe-core" d="M 50 0 L 50 100 M 50 50 L 100 50"/></svg>';
+    }
+    return '<svg viewBox="0 0 100 100"><path class="pipe-bg" d="M 50 0 L 50 100 M 0 50 L 100 50"/><path class="pipe-core" d="M 50 0 L 50 100 M 0 50 L 100 50"/></svg>';
   }
-
-  function initPuzzle() {
+  function generatePuzzle() {
     isCleared = false;
-    document.getElementById('msg').textContent = '좌측 상단(IN)에서 우측 하단(OUT)까지 연결하세요';
+    document.getElementById('msg').textContent = '중앙 발전기(GEN)에서 모든 노란색 코어에 동력을 공급하세요';
     document.getElementById('msg').style.color = '#00F0FF';
-    const gridEl = document.getElementById('grid');
-    gridEl.innerHTML = '';
-    board = new Array();
 
-    for (let r = 0; r < 5; r++) {
+    const gridEl = document.getElementById('grid');
+    gridEl.style.gridTemplateColumns = 'repeat(' + SIZE + ', 1fr)';
+    gridEl.innerHTML = '';
+
+    const masks = new Array();
+    const visited = new Array();
+    for (let r = 0; r < SIZE; r++) {
+      const mRow = new Array();
+      const vRow = new Array();
+      for (let c = 0; c < SIZE; c++) {
+        mRow.push(0);
+        vRow.push(false);
+      }
+      masks.push(mRow);
+      visited.push(vRow);
+    }
+
+    const startR = Math.floor(SIZE / 2);
+    const startC = Math.floor(SIZE / 2);
+    const stack = new Array({ r: startR, c: startC });
+    visited[startR][startC] = true;
+
+    while (stack.length > 0) {
+      const curr = stack[stack.length - 1];
+      const neighbors = new Array();
+      for (let d = 0; d < 4; d++) {
+        const nr = curr.r + dRow[d];
+        const nc = curr.c + dCol[d];
+        if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && !visited[nr][nc]) {
+          neighbors.push({ r: nr, c: nc, dir: d });
+        }
+      }
+      if (neighbors.length > 0) {
+        const next = neighbors[Math.floor(Math.random() * neighbors.length)];
+        masks[curr.r][curr.c] |= (1 << next.dir);
+        masks[next.r][next.c] |= (1 << oppDir[next.dir]);
+        visited[next.r][next.c] = true;
+        stack.push({ r: next.r, c: next.c });
+      } else {
+        stack.pop();
+      }
+    }
+
+    board = new Array();
+    for (let r = 0; r < SIZE; r++) {
       const row = new Array();
-      for (let c = 0; c < 5; c++) {
-        const type = puzzleLayout[r][c];
-        const randomRot = Math.floor(Math.random() * 4);
+      for (let c = 0; c < SIZE; c++) {
+        const info = maskToShape(masks[r][c]);
+        const isSource = (r === startR && c === startC);
+        const isTarget = (!isSource && info.shape === 'END');
+        let randRot = (info.rot + 1 + Math.floor(Math.random() * 3)) % 4;
+        if (info.shape === 'X') randRot = 0;
+
         const cellEl = document.createElement('div');
         cellEl.className = 'cell';
-        if (r === 0 && c === 0) cellEl.classList.add('start-node');
-        if (r === 4 && c === 4) cellEl.classList.add('end-node');
-        cellEl.innerHTML = createSvg(type);
-        cellEl.querySelector('svg').style.transform = 'rotate(' + (randomRot * 90) + 'deg)';
-        
-        const cellObj = { r: r, c: c, type: type, rot: randomRot, el: cellEl };
-        cellEl.onclick = function() { rotateCell(cellObj); };
+        cellEl.innerHTML = createSvg(info.shape);
+        cellEl.querySelector('svg').style.transform = 'rotate(' + (randRot * 90) + 'deg)';
+
+        if (isSource) {
+          const badge = document.createElement('div');
+          badge.className = 'node-badge node-source';
+          badge.textContent = 'GEN';
+          cellEl.appendChild(badge);
+        } else if (isTarget) {
+          const badge = document.createElement('div');
+          badge.className = 'node-badge node-target';
+          badge.textContent = 'C';
+          cellEl.appendChild(badge);
+        }
+
+        const cellObj = {
+          r: r, c: c, shape: info.shape, rot: randRot,
+          isSource: isSource, isTarget: isTarget, el: cellEl
+        };
+        cellEl.onclick = function() {
+          if (isCleared) return;
+          cellObj.rot = (cellObj.rot + 1) % 4;
+          cellObj.el.querySelector('svg').style.transform = 'rotate(' + (cellObj.rot * 90) + 'deg)';
+          playClick(320 + cellObj.rot * 60);
+          evaluateFlow();
+        };
+
         gridEl.appendChild(cellEl);
         row.push(cellObj);
       }
       board.push(row);
     }
-    checkFlow();
+
+    evaluateFlow();
   }
 
-  function rotateCell(cell) {
-    if (isCleared) return;
-    cell.rot = (cell.rot + 1) % 4;
-    cell.el.querySelector('svg').style.transform = 'rotate(' + (cell.rot * 90) + 'deg)';
-    checkFlow();
-  }
+  function evaluateFlow() {
+    let totalTargets = 0;
+    let poweredTargets = 0;
+    let srcR = 0, srcC = 0;
 
-  function checkFlow() {
-    for (let r = 0; r < 5; r++) {
-      for (let c = 0; c < 5; c++) {
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
         board[r][c].el.classList.remove('powered');
+        if (board[r][c].isSource) { srcR = r; srcC = c; }
+        if (board[r][c].isTarget) { totalTargets++; }
       }
     }
 
-    const startConn = getConnections(board[0][0].type, board[0][0].rot);
-    if (startConn[0] !== 1) return;
-
-    const visited = new Array();
-    for (let r = 0; r < 5; r++) {
-      visited.push(new Array(false, false, false, false, false));
+    const vis = new Array();
+    for (let r = 0; r < SIZE; r++) {
+      const row = new Array();
+      for (let c = 0; c < SIZE; c++) row.push(false);
+      vis.push(row);
     }
 
-    const queue = new Array();
-    queue.push({ r: 0, c: 0 });
-    visited[0][0] = true;
-    board[0][0].el.classList.add('powered');
+    const q = new Array({ r: srcR, c: srcC });
+    vis[srcR][srcC] = true;
+    board[srcR][srcC].el.classList.add('powered');
 
-    while (queue.length > 0) {
-      const curr = queue.shift();
-      const r = curr.r;
-      const c = curr.c;
-      const conn = getConnections(board[r][c].type, board[r][c].rot);
+    while (q.length > 0) {
+      const curr = q.shift();
+      const cell = board[curr.r][curr.c];
+      const bits = shapeToBits(cell.shape, cell.rot);
 
       for (let d = 0; d < 4; d++) {
-        if (conn[d] !== 1) continue;
-        const nr = r + dRow[d];
-        const nc = c + dCol[d];
-        if (nr >= 0 && nr < 5 && nc >= 0 && nc < 5 && !visited[nr][nc]) {
-          const nConn = getConnections(board[nr][nc].type, board[nr][nc].rot);
-          if (nConn[oppositeDir[d]] === 1) {
-            visited[nr][nc] = true;
-            board[nr][nc].el.classList.add('powered');
-            queue.push({ r: nr, c: nc });
+        if (bits[d] !== 1) continue;
+        const nr = curr.r + dRow[d];
+        const nc = curr.c + dCol[d];
+        if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && !vis[nr][nc]) {
+          const nCell = board[nr][nc];
+          const nBits = shapeToBits(nCell.shape, nCell.rot);
+          if (nBits[oppDir[d]] === 1) {
+            vis[nr][nc] = true;
+            nCell.el.classList.add('powered');
+            if (nCell.isTarget) poweredTargets++;
+            q.push({ r: nr, c: nc });
           }
         }
       }
     }
 
-    if (visited[4][4]) {
-      const endConn = getConnections(board[4][4].type, board[4][4].rot);
-      if (endConn[2] === 1) {
-        isCleared = true;
-        localStorage.setItem('sr_pipe', 'true');
-        document.getElementById('msg').textContent = '엔진 배관 복구 완료! 연료 공급 정상화';
-        document.getElementById('msg').style.color = '#10B981';
-      }
+    if (totalTargets > 0 && poweredTargets === totalTargets) {
+      isCleared = true;
+      playClick(660);
+      localStorage.setItem('sr_pipe', 'true');
+      document.getElementById('msg').textContent = '배관망 동력 100% 연결 완료! 엔진 정상 가동';
+      document.getElementById('msg').style.color = '#10B981';
     }
   }
 
-  initPuzzle();
+  generatePuzzle();
 </script>
 </body>
 </html>
