@@ -2,20 +2,23 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>STATION REBOOT - 우주 정거장 관제실</title>
 <style>
   :root {
-    --bg: #070B14;
-    --panel: #111827;
-    --border: #1F2937;
+    --bg: #050811;
+    --panel: #0D1322;
+    --border: #1E293B;
     --cyan: #00F0FF;
     --green: #10B981;
     --amber: #F59E0B;
-    --text: #F3F4F6;
-    --muted: #9CA3AF;
+    --text: #F8FAFC;
+    --muted: #64748B;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', -apple-system, sans-serif; user-select: none; }
   body {
     background-color: var(--bg);
     color: var(--text);
@@ -24,58 +27,77 @@
     flex-direction: column;
     align-items: center;
     padding: 20px 16px 40px;
-    background-image: radial-gradient(circle at 50% 0%, #162238 0%, #070B14 70%);
+    background-image: 
+      radial-gradient(circle at 50% 0%, rgba(0, 240, 255, 0.12) 0%, transparent 60%),
+      linear-gradient(rgba(30, 41, 59, 0.2) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(30, 41, 59, 0.2) 1px, transparent 1px);
+    background-size: 100% 100%, 24px 24px, 24px 24px;
   }
   header {
     width: 100%;
     max-width: 440px;
-    text-align: center;
-    margin-bottom: 24px;
-    padding: 18px;
-    background: rgba(17, 24, 39, 0.8);
+    margin-bottom: 20px;
+    padding: 20px;
+    background: rgba(13, 19, 34, 0.9);
     border: 1px solid var(--border);
     border-radius: 16px;
-    box-shadow: 0 0 20px rgba(0, 240, 255, 0.08);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   }
-  .sub-title { font-size: 12px; color: var(--cyan); letter-spacing: 2px; font-weight: 700; margin-bottom: 6px; }
-  h1 { font-size: 24px; font-weight: 800; letter-spacing: 1px; margin-bottom: 14px; }
-  .progress-wrap { background: #0B0F19; border-radius: 99px; height: 12px; width: 100%; overflow: hidden; border: 1px solid #263142; }
-  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width 0.5s ease; }
-  .progress-text { font-size: 13px; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; }
-  
+  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .sub-title { font-size: 11px; color: var(--cyan); letter-spacing: 2px; font-weight: 800; }
+  .level-pill {
+    background: rgba(0, 240, 255, 0.12); color: var(--cyan); border: 1px solid rgba(0, 240, 255, 0.4);
+    padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 800; letter-spacing: 1px;
+  }
+  h1 { font-size: 24px; font-weight: 900; letter-spacing: 1.5px; margin-bottom: 16px; }
+  .progress-wrap { background: #050811; border-radius: 6px; height: 10px; width: 100%; overflow: hidden; border: 1px solid #1E293B; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  .progress-text { font-size: 12px; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; font-weight: 600; }
+
+  .levelup-banner {
+    width: 100%; max-width: 440px; margin-bottom: 18px; padding: 16px;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(0, 240, 255, 0.15));
+    border: 1px solid var(--green); border-radius: 14px; text-align: center;
+    display: none; animation: pulseBorder 2s infinite;
+  }
+  @keyframes pulseBorder {
+    0%, 100% { box-shadow: 0 0 15px rgba(16, 185, 129, 0.2); }
+    50% { box-shadow: 0 0 28px rgba(16, 185, 129, 0.5); }
+  }
+  .levelup-title { font-size: 15px; font-weight: 800; color: var(--green); margin-bottom: 6px; }
+  .levelup-desc { font-size: 12px; color: #CBD5E1; margin-bottom: 12px; }
+  .levelup-btn {
+    background: var(--green); color: #050811; border: none; padding: 10px 20px;
+    border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+
   .grid { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
   .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 16px;
-    text-decoration: none;
-    color: inherit;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px; text-decoration: none; color: inherit;
+    display: flex; align-items: center; justify-content: space-between;
+    transition: transform 0.15s, border-color 0.2s;
   }
   .card:active { transform: scale(0.98); }
-  .card.online { border-color: rgba(16, 185, 129, 0.5); box-shadow: 0 0 15px rgba(16, 185, 129, 0.1); }
+  .card.online { border-color: rgba(16, 185, 129, 0.5); background: linear-gradient(90deg, rgba(16, 185, 129, 0.06), var(--panel)); }
   .card-left { display: flex; align-items: center; gap: 14px; }
-  .icon-box {
-    width: 46px; height: 46px; border-radius: 12px; background: #0B0F19;
-    display: flex; align-items: center; justify-content: center; font-size: 22px;
-    border: 1px solid #263142;
+  .sector-num {
+    width: 42px; height: 42px; border-radius: 10px; background: #050811;
+    display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900;
+    color: var(--cyan); border: 1px solid #1E293B; letter-spacing: 1px;
   }
-  .card.online .icon-box { border-color: var(--green); box-shadow: inset 0 0 10px rgba(16, 185, 129, 0.2); }
-  .zone-name { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .card.online .sector-num { color: var(--green); border-color: var(--green); }
+  .zone-name { font-size: 16px; font-weight: 700; margin-bottom: 3px; }
   .zone-desc { font-size: 12px; color: var(--muted); }
   .status-badge {
-    font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 99px;
-    background: rgba(245, 158, 11, 0.15); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.3);
+    font-size: 11px; font-weight: 800; padding: 5px 10px; border-radius: 6px; letter-spacing: 0.5px;
+    background: rgba(245, 158, 11, 0.12); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.3);
   }
   .card.online .status-badge {
     background: rgba(16, 185, 129, 0.15); color: var(--green); border-color: rgba(16, 185, 129, 0.4);
   }
   .reset-btn {
-    margin-top: 28px; background: transparent; border: 1px solid #374151; color: var(--muted);
+    margin-top: 30px; background: transparent; border: 1px solid #1E293B; color: var(--muted);
     padding: 8px 16px; border-radius: 8px; font-size: 12px; cursor: pointer;
   }
 </style>
@@ -83,22 +105,31 @@
 <body>
 
 <header>
-  <div class="sub-title">ORBITAL COMMAND CENTER</div>
+  <div class="header-top">
+    <div class="sub-title">ORBITAL COMMAND</div>
+    <div class="level-pill" id="sysLevelBadge">SYSTEM LV.1</div>
+  </div>
   <h1>STATION REBOOT</h1>
   <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
   <div class="progress-text">
-    <span>시스템 복구율</span>
+    <span>정거장 복구율</span>
     <span id="progressCount">0 / 5 구역 정상</span>
   </div>
 </header>
 
+<div class="levelup-banner" id="levelupBanner">
+  <div class="levelup-title">ALL SECTORS ONLINE - 100% 복구 완료</div>
+  <div class="levelup-desc">다음 보안 등급으로 격상하여 더 높은 난이도의 시스템을 점검할 수 있습니다.</div>
+  <button class="levelup-btn" onclick="advanceLevel()">시스템 난이도 +1 상승 및 재가동</button>
+</div>
+
 <div class="grid">
   <a href="security.html" class="card" id="card-security">
     <div class="card-left">
-      <div class="icon-box">📡</div>
+      <div class="sector-num">01</div>
       <div>
-        <div class="zone-name">01. 보안 통신실</div>
-        <div class="zone-desc">신호 패턴 기억 & 암호 해독</div>
+        <div class="zone-name">보안 통신실</div>
+        <div class="zone-desc">다중 주파수 패턴 해독</div>
       </div>
     </div>
     <div class="status-badge" id="badge-security">OFFLINE</div>
@@ -106,10 +137,10 @@
 
   <a href="pipe.html" class="card" id="card-pipe">
     <div class="card-left">
-      <div class="icon-box">🔧</div>
+      <div class="sector-num">02</div>
       <div>
-        <div class="zone-name">02. 엔진 배관실</div>
-        <div class="zone-desc">연료 파이프 라인 연결</div>
+        <div class="zone-name">엔진 배관실</div>
+        <div class="zone-desc">3갈래 고압 연료 라인 연결</div>
       </div>
     </div>
     <div class="status-badge" id="badge-pipe">OFFLINE</div>
@@ -117,10 +148,10 @@
 
   <a href="cargo.html" class="card" id="card-cargo">
     <div class="card-left">
-      <div class="icon-box">📦</div>
+      <div class="sector-num">03</div>
       <div>
-        <div class="zone-name">03. 화물 격납고</div>
-        <div class="zone-desc">에너지 코어 블록 탈출</div>
+        <div class="zone-name">화물 격납고</div>
+        <div class="zone-desc">중력 컨테이너 코어 반출</div>
       </div>
     </div>
     <div class="status-badge" id="badge-cargo">OFFLINE</div>
@@ -128,10 +159,10 @@
 
   <a href="gravity.html" class="card" id="card-gravity">
     <div class="card-left">
-      <div class="icon-box">🚀</div>
+      <div class="sector-num">04</div>
       <div>
-        <div class="zone-name">04. 외벽 통로</div>
-        <div class="zone-desc">무중력 반전 구간 돌파</div>
+        <div class="zone-name">외벽 통로</div>
+        <div class="zone-desc">무중력 반전 레이저 회피</div>
       </div>
     </div>
     <div class="status-badge" id="badge-gravity">OFFLINE</div>
@@ -139,40 +170,68 @@
 
   <a href="laser.html" class="card" id="card-laser">
     <div class="card-left">
-      <div class="icon-box">💎</div>
+      <div class="sector-num">05</div>
       <div>
-        <div class="zone-name">05. 중앙 동력 코어</div>
-        <div class="zone-desc">반사 거울 레이저 동력 공급</div>
+        <div class="zone-name">중앙 동력 코어</div>
+        <div class="zone-desc">광학 거울 반사 에너지 증폭</div>
       </div>
     </div>
     <div class="status-badge" id="badge-laser">OFFLINE</div>
   </a>
 </div>
 
-<button class="reset-btn" onclick="resetProgress()">시스템 초기화 (기록 삭제)</button>
+<button class="reset-btn" onclick="resetAll()">전체 데이터 및 레벨 초기화</button>
 
 <script>
-  const zones = ['security', 'pipe', 'cargo', 'gravity', 'laser'];
+  const zones = new Array('security', 'pipe', 'cargo', 'gravity', 'laser');
+
+  function getLevel() {
+    return parseInt(localStorage.getItem('sr_level') || '1', 10);
+  }
+
   function updateDashboard() {
+    const lv = getLevel();
+    document.getElementById('sysLevelBadge').textContent = 'SYSTEM LV.' + lv;
+
     let cleared = 0;
-    zones.forEach(z => {
+    for (let i = 0; i < zones.length; i++) {
+      const z = zones[i];
       if (localStorage.getItem('sr_' + z) === 'true') {
         cleared++;
         document.getElementById('card-' + z).classList.add('online');
         document.getElementById('badge-' + z).textContent = 'ONLINE';
       }
-    });
+    }
     const pct = (cleared / zones.length) * 100;
     document.getElementById('progressBar').style.width = pct + '%';
-    document.getElementById('progressCount').textContent = `${cleared} / ${zones.length} 구역 정상`;
+    document.getElementById('progressCount').textContent = cleared + ' / ' + zones.length + ' 구역 정상';
+
+    if (cleared === zones.length) {
+      document.getElementById('levelupBanner').style.display = 'block';
+    }
   }
-  function resetProgress() {
-    if (confirm('모든 구역의 복구 기록을 초기화할까요?')) {
-      zones.forEach(z => localStorage.removeItem('sr_' + z));
+
+  function advanceLevel() {
+    const nextLv = getLevel() + 1;
+    localStorage.setItem('sr_level', String(nextLv));
+    for (let i = 0; i < zones.length; i++) {
+      localStorage.removeItem('sr_' + zones[i]);
+    }
+    location.reload();
+  }
+
+  function resetAll() {
+    if (confirm('시스템 레벨과 모든 복구 기록을 LV.1로 초기화할까요?')) {
+      localStorage.setItem('sr_level', '1');
+      for (let i = 0; i < zones.length; i++) {
+        localStorage.removeItem('sr_' + zones[i]);
+      }
       location.reload();
     }
   }
+
   updateDashboard();
 </script>
 </body>
 </html>
+
