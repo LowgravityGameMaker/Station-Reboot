@@ -67,28 +67,30 @@
 </div>
 
 <script>
-  // 반드시 정답 경로가 존재하는 5x5 퍼즐 도안
-  // 정답 경로 예시: (0,0)↓ -> (1,0)→ -> (1,1)↓ -> (2,1)→ -> (2,2)→ -> (2,3)↓ -> (3,3)→ -> (3,4)↓ -> (4,4)↓
-  const puzzleLayout = [
-    ['L', 'I', 'L', 'L', 'L'],
-    ['L', 'L', 'I', 'L', 'I'],
-    ['I', 'L', 'I', 'L', 'L'],
-    ['L', 'I', 'L', 'L', 'L'],
-    ['L', 'I', 'L', 'I', 'L']
-  ];
+  const puzzleLayout = new Array(
+    new Array('L', 'I', 'L', 'L', 'L'),
+    new Array('L', 'L', 'I', 'L', 'I'),
+    new Array('I', 'L', 'I', 'L', 'L'),
+    new Array('L', 'I', 'L', 'L', 'L'),
+    new Array('L', 'I', 'L', 'I', 'L')
+  );
 
   // 방향 인덱스: 0=상(Top), 1=우(Right), 2=하(Bottom), 3=좌(Left)
   const baseShapes = {
-    'I':, // 상-하 일자 파이프
-    'L': [1, 1, 0, 0]  // 상-우 ㄱ자 파이프
+    'I': new Array(1, 0, 1, 0),
+    'L': new Array(1, 1, 0, 0)
   };
 
-  let board = [];
+  const oppositeDir = new Array(2, 3, 0, 1);
+  const dRow = new Array(-1, 0, 1, 0);
+  const dCol = new Array(0, 1, 0, -1);
+
+  let board = new Array();
   let isCleared = false;
 
   function getConnections(type, rot) {
     const base = baseShapes[type];
-    const res =;
+    const res = new Array(0, 0, 0, 0);
     for (let i = 0; i < 4; i++) {
       res[(i + rot) % 4] = base[i];
     }
@@ -97,11 +99,9 @@
 
   function createSvg(type) {
     if (type === 'I') {
-      return `<svg viewBox="0 0 100 100"><line class="pipe-line" x1="50" y1="0" x2="50" y2="100"/></svg>`;
+      return '<svg viewBox="0 0 100 100"><line class="pipe-line" x1="50" y1="0" x2="50" y2="100"/></svg>';
     }
-    if (type === 'L') {
-      return `<svg viewBox="0 0 100 100"><path class="pipe-line" d="M 50 0 L 50 50 L 100 50"/></svg>`;
-    }
+    return '<svg viewBox="0 0 100 100"><path class="pipe-line" d="M 50 0 L 50 50 L 100 50"/></svg>';
   }
 
   function initPuzzle() {
@@ -110,10 +110,10 @@
     document.getElementById('msg').style.color = '#00F0FF';
     const gridEl = document.getElementById('grid');
     gridEl.innerHTML = '';
-    board = [];
+    board = new Array();
 
     for (let r = 0; r < 5; r++) {
-      const row = [];
+      const row = new Array();
       for (let c = 0; c < 5; c++) {
         const type = puzzleLayout[r][c];
         const randomRot = Math.floor(Math.random() * 4);
@@ -122,10 +122,10 @@
         if (r === 0 && c === 0) cellEl.classList.add('start-node');
         if (r === 4 && c === 4) cellEl.classList.add('end-node');
         cellEl.innerHTML = createSvg(type);
-        cellEl.querySelector('svg').style.transform = `rotate(${randomRot * 90}deg)`;
+        cellEl.querySelector('svg').style.transform = 'rotate(' + (randomRot * 90) + 'deg)';
         
-        const cellObj = { r, c, type, rot: randomRot, el: cellEl };
-        cellEl.onclick = () => rotateCell(cellObj);
+        const cellObj = { r: r, c: c, type: type, rot: randomRot, el: cellEl };
+        cellEl.onclick = function() { rotateCell(cellObj); };
         gridEl.appendChild(cellEl);
         row.push(cellObj);
       }
@@ -137,7 +137,7 @@
   function rotateCell(cell) {
     if (isCleared) return;
     cell.rot = (cell.rot + 1) % 4;
-    cell.el.querySelector('svg').style.transform = `rotate(${cell.rot * 90}deg)`;
+    cell.el.querySelector('svg').style.transform = 'rotate(' + (cell.rot * 90) + 'deg)';
     checkFlow();
   }
 
@@ -148,42 +148,43 @@
       }
     }
 
-    // 시작점(0,0)의 위쪽(0)이 열려 있어야 IN에서 연료 유입
     const startConn = getConnections(board[0][0].type, board[0][0].rot);
-    if (!startConn[0]) return;
+    if (startConn[0] !== 1) return;
 
-    const visited = Array.from({ length: 5 }, () => Array(5).fill(false));
-    const queue = [[0, 0]];
+    const visited = new Array();
+    for (let r = 0; r < 5; r++) {
+      visited.push(new Array(false, false, false, false, false));
+    }
+
+    const queue = new Array();
+    queue.push({ r: 0, c: 0 });
     visited[0][0] = true;
     board[0][0].el.classList.add('powered');
 
-    const dr = [-1, 0, 1, 0];
-    const dc = [0, 1, 0, -1];
-    const opp =; // 반대 방향 매핑 (상<->하, 우<->좌)
-
     while (queue.length > 0) {
-      const [r, c] = queue.shift();
+      const curr = queue.shift();
+      const r = curr.r;
+      const c = curr.c;
       const conn = getConnections(board[r][c].type, board[r][c].rot);
 
       for (let d = 0; d < 4; d++) {
-        if (!conn[d]) continue;
-        const nr = r + dr[d];
-        const nc = c + dc[d];
+        if (conn[d] !== 1) continue;
+        const nr = r + dRow[d];
+        const nc = c + dCol[d];
         if (nr >= 0 && nr < 5 && nc >= 0 && nc < 5 && !visited[nr][nc]) {
           const nConn = getConnections(board[nr][nc].type, board[nr][nc].rot);
-          if (nConn[opp[d]]) {
+          if (nConn[oppositeDir[d]] === 1) {
             visited[nr][nc] = true;
             board[nr][nc].el.classList.add('powered');
-            queue.push([nr, nc]);
+            queue.push({ r: nr, c: nc });
           }
         }
       }
     }
 
-    // 끝점(4,4)까지 연료가 도달하고 아래쪽(2)이 열려 있어야 OUT으로 배출 완료
     if (visited[4][4]) {
       const endConn = getConnections(board[4][4].type, board[4][4].rot);
-      if (endConn[2]) {
+      if (endConn[2] === 1) {
         isCleared = true;
         localStorage.setItem('sr_pipe', 'true');
         document.getElementById('msg').textContent = '엔진 배관 복구 완료! 연료 공급 정상화';
