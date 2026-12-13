@@ -1,1 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>04. 외벽 통로 - STATION REBOOT</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', sans-serif; user-select: none; touch-action: manipulation; }
+  body {
+    background: #070B14; color: #F3F4F6; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; padding: 16px;
+  }
+  .top-bar { width: 100%; max-width: 400px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .back-btn { color: #00F0FF; text-decoration: none; font-size: 14px; font-weight: 700; padding: 8px 12px; border: 1px solid rgba(0,240,255,0.3); border-radius: 8px; }
+  .zone-tag { font-size: 13px; font-weight: 700; color: #9CA3AF; letter-spacing: 1px; }
+  h2 { font-size: 20px; margin-bottom: 6px; }
+  .status-msg { font-size: 14px; color: #00F0FF; height: 22px; margin-bottom: 14px; font-weight: 600; }
 
+  .canvas-wrap {
+    width: 100%; max-width: 380px; border-radius: 14px; overflow: hidden;
+    border: 2px solid #1F2937; background: #0B0F19; margin-bottom: 18px;
+    box-shadow: 0 0 20px rgba(0, 240, 255, 0.08);
+  }
+  canvas { display: block; width: 100%; height: 240px; }
+
+  .btn {
+    background: #00F0FF; color: #070B14; border: none; padding: 14px 32px;
+    font-size: 15px; font-weight: 800; border-radius: 10px; cursor: pointer;
+    box-shadow: 0 0 15px rgba(0, 240, 255, 0.25);
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="index.html" class="back-btn">← 관제실</a>
+  <div class="zone-tag">SECTOR 04 // EXTERIOR</div>
+</div>
+
+<h2>무중력 통로 돌파</h2>
+<div class="status-msg" id="msg">화면을 터치해 중력을 위아래로 반전시키세요</div>
+
+<div class="canvas-wrap" id="touchArea">
+  <canvas id="gameCanvas" width="380" height="240"></canvas>
+</div>
+
+<button class="btn" id="startBtn" onclick="startGame()">주행 시작</button>
+
+<script>
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let isRunning = false;
+  let isCleared = false;
+  let animId = null;
+
+  let player = { x: 55, y: 180, size: 22, vy: 0, gravityDir: 1 };
+  let obstacles = new Array();
+  let frameCount = 0;
+  let distance = 0;
+  const TARGET_DIST = 1200;
+
+  function flipGravity() {
+    if (!isRunning) return;
+    player.gravityDir *= -1;
+  }
+
+  document.getElementById('touchArea').addEventListener('pointerdown', function(e) {
+    e.preventDefault();
+    flipGravity();
+  });
+
+  function startGame() {
+    if (animId) cancelAnimationFrame(animId);
+    isRunning = true;
+    isCleared = false;
+    player = { x: 55, y: 188, size: 22, vy: 0, gravityDir: 1 };
+    obstacles = new Array();
+    frameCount = 0;
+    distance = 0;
+    document.getElementById('msg').textContent = '진행률: 0% (터치하여 중력 반전)';
+    document.getElementById('msg').style.color = '#00F0FF';
+    document.getElementById('startBtn').style.display = 'none';
+    loop();
+  }
+
+  function spawnObstacle() {
+    const isTop = Math.random() < 0.5;
+    const h = 45 + Math.floor(Math.random() * 45);
+    const w = 24;
+    const yPos = isTop ? 20 : (220 - h);
+    obstacles.push({ x: canvas.width + 10, y: yPos, w: w, h: h });
+  }
+
+  function loop() {
+    if (!isRunning) return;
+    frameCount++;
+    distance += 3.2;
+
+    const pct = Math.min(100, Math.floor((distance / TARGET_DIST) * 100));
+    document.getElementById('msg').textContent = '외벽 돌파 진행률: ' + pct + '%';
+
+    // 물리 연산
+    player.vy += 0.75 * player.gravityDir;
+    player.y += player.vy;
+
+    // 천장(20) 및 바닥(220) 충돌 처리
+    if (player.y < 20) {
+      player.y = 20;
+      player.vy = 0;
+    }
+    if (player.y + player.size > 220) {
+      player.y = 220 - player.size;
+      player.vy = 0;
+    }
+
+    if (frameCount % 68 === 0) {
+      spawnObstacle();
+    }
+
+    // 배경 그리기
+    ctx.fillStyle = '#0B0F19';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // 천장 & 바닥 가이드 레일
+    ctx.fillStyle = '#1E293B';
+    ctx.fillRect(0, 0, canvas.width, 20);
+    ctx.fillRect(0, 220, canvas.width, 20);
+    ctx.fillStyle = '#00F0FF';
+    ctx.fillRect(0, 19, canvas.width, 2);
+    ctx.fillRect(0, 219, canvas.width, 2);
+
+    // 장애물 업데이트 및 충돌 체크
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      const obs = obstacles[i];
+      obs.x -= 4.2;
+
+      ctx.fillStyle = '#EF4444';
+      ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+      ctx.strokeStyle = '#FCA5A5';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+
+      if (
+        player.x < obs.x + obs.w - 3 &&
+        player.x + player.size - 3 > obs.x &&
+        player.y < obs.y + obs.h - 3 &&
+        player.y + player.size - 3 > obs.y
+      ) {
+        isRunning = false;
+        document.getElementById('msg').textContent = '플라즈마 장벽 충돌! 다시 시도하세요';
+        document.getElementById('msg').style.color = '#EF4444';
+        document.getElementById('startBtn').style.display = 'inline-block';
+        document.getElementById('startBtn').textContent = '재시도';
+        return;
+      }
+
+      if (obs.x + obs.w < 0) {
+        obstacles.splice(i, 1);
+      }
+    }
+
+    // 플레이어 유닛 그리기
+    ctx.fillStyle = '#00F0FF';
+    ctx.fillRect(player.x, player.y, player.size, player.size);
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(player.x, player.y, player.size, player.size);
+
+    if (distance >= TARGET_DIST) {
+      isRunning = false;
+      isCleared = true;
+      localStorage.setItem('sr_gravity', 'true');
+      document.getElementById('msg').textContent = '외벽 통로 돌파 완료! 구역 시스템 복구';
+      document.getElementById('msg').style.color = '#10B981';
+      document.getElementById('startBtn').style.display = 'inline-block';
+      document.getElementById('startBtn').textContent = '다시 주행';
+      return;
+    }
+
+    animId = requestAnimationFrame(loop);
+  }
+
+  // 초기 대기 화면 그리기
+  ctx.fillStyle = '#0B0F19';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#1E293B';
+  ctx.fillRect(0, 0, canvas.width, 20);
+  ctx.fillRect(0, 220, canvas.width, 20);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(player.x, player.y, player.size, player.size);
+</script>
+</body>
+</html>
