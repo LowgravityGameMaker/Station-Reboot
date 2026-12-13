@@ -1,1 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>05. 중앙 동력 코어 - STATION REBOOT</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', sans-serif; user-select: none; }
+  body {
+    background: #070B14; color: #F3F4F6; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; padding: 16px;
+  }
+  .top-bar { width: 100%; max-width: 400px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .back-btn { color: #00F0FF; text-decoration: none; font-size: 14px; font-weight: 700; padding: 8px 12px; border: 1px solid rgba(0,240,255,0.3); border-radius: 8px; }
+  .zone-tag { font-size: 13px; font-weight: 700; color: #9CA3AF; letter-spacing: 1px; }
+  h2 { font-size: 20px; margin-bottom: 6px; }
+  .status-msg { font-size: 14px; color: #00F0FF; height: 22px; margin-bottom: 18px; font-weight: 600; text-align: center; }
 
+  .board-wrap {
+    position: relative; width: 320px; height: 320px;
+    background: #111827; border: 2px solid #1F2937; border-radius: 14px;
+    padding: 8px; margin-bottom: 22px;
+  }
+  .grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr);
+    width: 100%; height: 100%; gap: 4px; position: relative; z-index: 2;
+  }
+  .cell {
+    background: rgba(11, 15, 25, 0.75); border: 1px solid #1E293B; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; cursor: pointer; position: relative;
+  }
+  .cell.emitter { border-color: #F59E0B; color: #F59E0B; background: rgba(245, 158, 11, 0.12); cursor: default; }
+  .cell.target { border-color: #10B981; color: #10B981; background: rgba(16, 185, 129, 0.12); cursor: default; }
+  .cell.wall { background: #1E293B; border-color: #334155; color: #64748B; cursor: default; }
+  
+  .mirror-bar {
+    width: 72%; height: 6px; background: #38BDF8; border-radius: 4px;
+    box-shadow: 0 0 10px #38BDF8; transition: transform 0.15s ease;
+  }
+  .mirror-slash { transform: rotate(-45deg); }
+  .mirror-backslash { transform: rotate(45deg); }
+
+  #beamSvg {
+    position: absolute; top: 8px; left: 8px; width: 300px; height: 300px;
+    pointer-events: none; z-index: 3;
+  }
+  .btn {
+    background: #1F2937; color: #F3F4F6; border: 1px solid #374151; padding: 12px 24px;
+    font-size: 14px; font-weight: 700; border-radius: 10px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="index.html" class="back-btn">← 관제실</a>
+  <div class="zone-tag">SECTOR 05 // CORE</div>
+</div>
+
+<h2>동력 코어 레이저 반사</h2>
+<div class="status-msg" id="msg">거울을 터치해 각도를 바꾸어 CORE에 빛을 연결하세요</div>
+
+<div class="board-wrap">
+  <div class="grid" id="grid"></div>
+  <svg id="beamSvg" viewBox="0 0 300 300"></svg>
+</div>
+
+<button class="btn" onclick="initBoard()">거울 각도 초기화</button>
+
+<script>
+  // 타일 종류: 'E'=발사기(우측 발사), 'T'=목표코어, 'W'=차단벽, 'M'=회전거울, '.'=빈공간
+  const mapLayout = new Array(
+    new Array('E', '.', 'M', '.', 'M'),
+    new Array('.', 'W', '.', 'W', '.'),
+    new Array('M', '.', 'M', '.', 'M'),
+    new Array('.', 'W', '.', 'W', '.'),
+    new Array('M', '.', 'M', '.', 'T')
+  );
+
+  // 방향: 0=상, 1=우, 2=하, 3=좌
+  const dRow = new Array(-1, 0, 1, 0);
+  const dCol = new Array(0, 1, 0, -1);
+
+  let cells = new Array();
+  let isCleared = false;
+
+  function initBoard() {
+    isCleared = false;
+    document.getElementById('msg').textContent = '거울을 터치해 각도를 바꾸어 CORE에 빛을 연결하세요';
+    document.getElementById('msg').style.color = '#00F0FF';
+    const gridEl = document.getElementById('grid');
+    gridEl.innerHTML = '';
+    cells = new Array();
+
+    for (let r = 0; r < 5; r++) {
+      const row = new Array();
+      for (let c = 0; c < 5; c++) {
+        const type = mapLayout[r][c];
+        const el = document.createElement('div');
+        el.className = 'cell';
+        // state: 1 = '/' (mirror-slash), 2 = '\' (mirror-backslash)
+        let state = (r + c) % 2 === 0 ? 1 : 2;
+
+        if (type === 'E') {
+          el.classList.add('emitter');
+          el.textContent = 'LASER';
+        } else if (type === 'T') {
+          el.classList.add('target');
+          el.textContent = 'CORE';
+        } else if (type === 'W') {
+          el.classList.add('wall');
+          el.textContent = 'BLK';
+        } else if (type === 'M') {
+          const bar = document.createElement('div');
+          bar.className = 'mirror-bar ' + (state === 1 ? 'mirror-slash' : 'mirror-backslash');
+          el.appendChild(bar);
+        }
+
+        const cellObj = { r: r, c: c, type: type, state: state, el: el };
+        if (type === 'M') {
+          el.onclick = function() { toggleMirror(cellObj); };
+        }
+        gridEl.appendChild(el);
+        row.push(cellObj);
+      }
+      cells.push(row);
+    }
+    traceLaser();
+  }
+
+  function toggleMirror(cell) {
+    if (isCleared) return;
+    cell.state = cell.state === 1 ? 2 : 1;
+    const bar = cell.el.querySelector('.mirror-bar');
+    bar.className = 'mirror-bar ' + (cell.state === 1 ? 'mirror-slash' : 'mirror-backslash');
+    traceLaser();
+  }
+
+  function getCenter(r, c) {
+    // 300px 기준 5칸 -> 각 칸 중심 좌표 (30, 90, 150, 210, 270)
+    return { x: c * 60 + 30, y: r * 60 + 30 };
+  }
+
+  function reflectDir(inDir, mirrorState) {
+    // mirrorState 1 ('/'): 상(0)<->우(1), 하(2)<->좌(3)
+    if (mirrorState === 1) {
+      if (inDir === 0) return 1;
+      if (inDir === 1) return 0;
+      if (inDir === 2) return 3;
+      if (inDir === 3) return 2;
+    }
+    // mirrorState 2 ('\'): 상(0)<->좌(3), 하(2)<->우(1)
+    if (mirrorState === 2) {
+      if (inDir === 0) return 3;
+      if (inDir === 3) return 0;
+      if (inDir === 2) return 1;
+      if (inDir === 1) return 2;
+    }
+    return inDir;
+  }
+
+  function traceLaser() {
+    const svg = document.getElementById('beamSvg');
+    svg.innerHTML = '';
+
+    let r = 0;
+    let c = 0;
+    let dir = 1; // 시작점(0,0)에서 우측(1)으로 발사
+    const points = new Array();
+    points.push(getCenter(r, c));
+
+    let steps = 0;
+    while (steps < 30) {
+      steps++;
+      const nr = r + dRow[dir];
+      const nc = c + dCol[dir];
+
+      // 외벽에 부딪혀 종료
+      if (nr < 0 || nr >= 5 || nc < 0 || nc >= 5) {
+        const prev = getCenter(r, c);
+        points.push({ x: prev.x + dCol[dir] * 30, y: prev.y + dRow[dir] * 30 });
+        break;
+      }
+
+      const nextCell = cells[nr][nc];
+      points.push(getCenter(nr, nc));
+
+      if (nextCell.type === 'W' || nextCell.type === 'E') {
+        break;
+      }
+      if (nextCell.type === 'T') {
+        isCleared = true;
+        localStorage.setItem('sr_laser', 'true');
+        document.getElementById('msg').textContent = '동력 코어 가동 완료! 전체 정거장 리부트 성공';
+        document.getElementById('msg').style.color = '#10B981';
+        break;
+      }
+      if (nextCell.type === 'M') {
+        dir = reflectDir(dir, nextCell.state);
+      }
+
+      r = nr;
+      c = nc;
+    }
+
+    let polyStr = '';
+    for (let i = 0; i < points.length; i++) {
+      polyStr += points[i].x + ',' + points[i].y + ' ';
+    }
+
+    const polyline = document.createElementNS('http://w3.org', 'polyline');
+    polyline.setAttribute('points', polyStr.trim());
+    polyline.setAttribute('fill', 'none');
+    polyline.setAttribute('stroke', isCleared ? '#10B981' : '#F59E0B');
+    polyline.setAttribute('stroke-width', '4');
+    polyline.setAttribute('stroke-linecap', 'round');
+    polyline.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(polyline);
+  }
+
+  initBoard();
+</script>
+</body>
+</html>
